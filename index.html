@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Evolución del Riesgo, Tipo de Cambio y Acciones</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-date-fns"></script>
+    <!-- Librería para el zoom -->
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom/dist/chartjs-plugin-zoom.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-gray-900 text-gray-800 dark:text-gray-200">
+    <div class="container mx-auto p-4 md:p-8">
+        <div class="bg-white dark:bg-gray-800 rounded-2xl shadow-lg p-6 md:p-8">
+            <div class="text-center mb-6">
+                <h1 class="text-2xl md:text-3xl font-bold text-gray-900 dark:text-white">Evolución del Riesgo de Confianza, Tipo de Cambio y Acciones</h1>
+                <p class="text-sm md:text-base text-gray-500 dark:text-gray-400 mt-2">
+                    Análisis comparativo en B.S (Ene 2020 - Sep 2025).
+                </p>
+            </div>
+            <div class="w-full h-[60vh] md:h-[70vh]">
+                <canvas id="evolutionChart"></canvas>
+            </div>
+            <!-- Controles de Zoom -->
+            <div class="mt-8 text-center px-4">
+                <label for="zoom-slider" class="block mb-2 text-sm font-medium text-gray-900 dark:text-white">Nivel de Zoom</label>
+                <input id="zoom-slider" type="range" min="30" value="1000" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer dark:bg-gray-700">
+                <div class="flex justify-between text-xs text-gray-500 dark:text-gray-400 mt-2">
+                    <span>30 días</span>
+                    <span id="zoom-value-label">Rango Completo</span>
+                    <span>Máx</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const ctx = document.getElementById('evolutionChart').getContext('2d');
+
+            // --- Helper Functions ---
+            const addDays = (date, days) => {
+                const result = new Date(date);
+                result.setDate(result.getDate() + days);
+                return result;
+            };
+
+            const formatDate = (date) => date.toISOString().split('T')[0];
+            
+            const interpolate = (start, end, steps, currentStep, fluctuation) => {
+                if (steps <= 0) return start + (Math.random() - 0.5) * fluctuation;
+                const value = start + (end - start) * (currentStep / steps);
+                return value + (Math.random() - 0.5) * fluctuation;
+            };
+
+            // --- GENERACIÓN DE DATOS DE RIESGO DE CONFIANZA (HISTÓRICO) ---
+            function generateTrustRiskData() {
+                const data = [];
+                let currentDate = new Date('2020-01-01T00:00:00');
+                const endDate = new Date('2025-09-27T00:00:00'); 
+                let currentValue = 60;
+
+                while (currentDate <= endDate) {
+                    const dateStr = formatDate(currentDate);
+
+                    if (currentDate >= new Date('2020-01-01') && currentDate <= new Date('2024-03-04')) {
+                        const startOfPeriod = new Date('2020-01-01');
+                        const currentDay = (currentDate - startOfPeriod) / (1000 * 3600 * 24);
+                        const base = 60;
+                        const amplitude = 25;
+                        const longWave = Math.sin(currentDay / 80) * amplitude;
+                        const shortWave = Math.sin(currentDay / 12) * (amplitude / 1.5);
+                        const randomNoise = (Math.random() - 0.5) * 10;
+                        let value = base + longWave + shortWave + randomNoise;
+                        currentValue = Math.max(10, Math.min(80, value));
+                    } else if (currentDate > new Date('2024-03-04') && currentDate <= new Date('2024-03-31')) {
+                        const days = (new Date('2024-03-31') - new Date('2024-03-04')) / (1000 * 3600 * 24);
+                        const currentDay = (currentDate - new Date('2024-03-04')) / (1000 * 3600 * 24);
+                        const trendValue = interpolate(476, 600, days, currentDay, 5);
+                        const fluctuations = Math.sin(currentDay / 4) * 30;
+                        currentValue = trendValue + fluctuations;
+                    } else if (currentDate >= new Date('2024-04-01') && currentDate <= new Date('2024-04-30')) {
+                        const days = (new Date('2024-04-30') - new Date('2024-04-01')) / (1000 * 3600 * 24);
+                        const currentDay = (currentDate - new Date('2024-04-01')) / (1000 * 3600 * 24);
+                        const trendValue = interpolate(604, 126, days, currentDay, 10);
+                        const fluctuations = Math.sin(currentDay / 5) * 60;
+                        currentValue = trendValue + fluctuations;
+                    } else if (currentDate >= new Date('2024-05-01') && currentDate <= new Date('2024-08-22')) {
+                        const days = (new Date('2024-08-22') - new Date('2024-05-01')) / (1000 * 3600 * 24);
+                        const currentDay = (currentDate - new Date('2024-05-01')) / (1000 * 3600 * 24);
+                        const trendValue = interpolate(126, 863, days, currentDay, 30);
+                        const fluctuations = Math.sin(currentDay / 7) * 90;
+                        currentValue = trendValue + fluctuations;
+                    } else if (currentDate > new Date('2024-08-22') && currentDate <= new Date('2024-12-31')) {
+                        if(currentDate.getTime() === new Date('2024-08-23').getTime()) {
+                           currentValue = 1679 + (Math.random() - 0.5) * 50;
+                        } else {
+                           const days = (new Date('2024-12-31') - new Date('2024-08-23')) / (1000 * 3600 * 24);
+                           const currentDay = (currentDate - new Date('2024-08-23')) / (1000 * 3600 * 24);
+                           const trendValue = interpolate(1679, 2200, days, currentDay, 40);
+                           const fluctuations = Math.sin(currentDay / 7) * 80;
+                           currentValue = trendValue + fluctuations;
+                        }
+                    } else if (currentDate >= new Date('2025-01-01') && currentDate < new Date('2025-04-01')) {
+                         currentValue = 2202 + (Math.sin(currentDate.getTime() / (1000 * 3600 * 24 * 3)) * 150) + (Math.random() - 0.5) * 120;
+                    } else if (currentDate >= new Date('2025-04-01') && currentDate <= new Date('2025-06-16')) {
+                         const startOfPeriod = new Date('2025-04-01');
+                         const endOfPeriod = new Date('2025-06-16');
+                         if (currentDate.getTime() === endOfPeriod.getTime()) {
+                            currentValue = 3386;
+                         } else {
+                            const days = (endOfPeriod - startOfPeriod) / (1000 * 3600 * 24);
+                            const currentDay = (currentDate - startOfPeriod) / (1000 * 3600 * 24);
+                            const startValue = 2300; 
+                            const endValue = 3386;
+                            const trendValue = interpolate(startValue, endValue, days, currentDay, 70);
+                            const biggerFluctuations = Math.sin(currentDay / 6) * 180;
+                            currentValue = trendValue + biggerFluctuations;
+                         }
+                    } else if (currentDate > new Date('2025-06-16') && currentDate <= new Date('2025-09-27')) {
+                        const startOfPeriod = new Date('2025-06-16');
+                        const endOfPeriod = new Date('2025-09-27');
+                        if (currentDate.getTime() === endOfPeriod.getTime()) {
+                            currentValue = 866;
+                        } else {
+                            const days = (endOfPeriod - startOfPeriod) / (1000 * 3600 * 24);
+                            const currentDay = (currentDate - startOfPeriod) / (1000 * 3600 * 24);
+                            const trendValue = interpolate(3386, 866, days, currentDay, 70);
+                            const unexpectedRises = Math.sin(currentDay / 8) * 250;
+                            currentValue = trendValue + unexpectedRises;
+                        }
+                    }
+                    
+                    data.push({ x: dateStr, y: Math.max(0, currentValue) });
+                    currentDate = addDays(currentDate, 1);
+                }
+                return data;
+            }
+            
+            // --- GENERACIÓN DE DATOS DE TIPO DE CAMBIO (HISTÓRICO) ---
+            function generateExchangeRateData() {
+                const data = [];
+                let currentDate = new Date('2020-01-01T00:00:00');
+                const endDate = new Date('2025-09-27T00:00:00');
+                let currentValue = 1;
+
+                while(currentDate <= endDate) {
+                    const dateStr = formatDate(currentDate);
+
+                    if (currentDate < new Date('2024-03-05')) {
+                        currentValue = 1 + (Math.random() - 0.5) * 0.05; // very minor fluctuation
+                    } else if (currentDate >= new Date('2024-03-05') && currentDate <= new Date('2024-04-26')) {
+                        const start = new Date('2024-03-05');
+                        const end = new Date('2024-04-26');
+                        const days = (end - start) / (1000 * 3600 * 24);
+                        const currentDay = (currentDate - start) / (1000 * 3600 * 24);
+                        const trendValue = interpolate(1, 8, days, currentDay, 0.2);
+                        const fluctuations = Math.sin(currentDay / 4) * 1.5;
+                        currentValue = trendValue + fluctuations;
+                    } else if (currentDate > new Date('2024-04-26') && currentDate <= new Date('2025-06-09')) {
+                        const start = new Date('2024-04-26');
+                        const end = new Date('2025-06-09');
+                        const targetBeforeDevaluation = 900;
+                        const days = (end - start) / (1000 * 3600 * 24);
+                        const currentDay = (currentDate - start) / (1000 * 3600 * 24);
+                        const trendValue = interpolate(8, targetBeforeDevaluation, days, currentDay, 10);
+                        const longWave = Math.sin(currentDay / 25) * 60;
+                        const shortWave = Math.sin(currentDay / 7) * 25;
+                        currentValue = trendValue + longWave + shortWave;
+                    } else if (currentDate.getTime() === new Date('2025-06-10T00:00:00').getTime()) {
+                         currentValue = 1500;
+                    } else { // After June 10, 2025 up to Sep 27, 2025
+                        const start = new Date('2025-06-10');
+                        const end = new Date('2025-09-27');
+                        const days = (end - start) / (1000 * 3600 * 24);
+                        const currentDay = (currentDate - start) / (1000 * 3600 * 24);
+                        currentValue = interpolate(1500, 1556, days, currentDay, 0); // Straight line
+                    }
+                    data.push({ x: dateStr, y: Math.max(1, currentValue) });
+                    if (dateStr === '2025-09-27') {
+                        data[data.length-1].y = 1556; // Force final value
+                    }
+                    currentDate = addDays(currentDate, 1); 
+                }
+                return data;
+            }
+
+            // --- GENERACIÓN DE DATOS DE ACCIONES ---
+            function generateStockData() {
+                const data = [];
+                let currentDate = new Date('2020-01-01T00:00:00');
+                const endDate = new Date('2025-09-27T00:00:00');
+                let currentValue = 300;
+
+                while(currentDate <= endDate) {
+                    const dateStr = formatDate(currentDate);
+
+                    if (currentDate < new Date('2024-03-03')) {
+                        const startOfPeriod = new Date('2020-01-01');
+                        const currentDay = (currentDate - startOfPeriod) / (1000 * 3600 * 24);
+                        const base = 325; // Adjusted base
+                        const amplitude = 55.5; // Adjusted amplitude for a top of 380.5
+                        const longWave = Math.sin(currentDay / 180) * amplitude;
+                        const shortWave = Math.sin(currentDay / 22) * (amplitude / 3); // Added shorter fluctuations
+                        const randomNoise = (Math.random() - 0.5) * 8; // Added some noise
+                        let value = base + longWave + shortWave + randomNoise;
+                        currentValue = Math.max(269.5, Math.min(380.5, value)); // Enforce a slightly wider range to allow fluctuations
+                    } else if (currentDate.getTime() === new Date('2024-03-03T00:00:00').getTime()) {
+                        currentValue = 367.3;
+                    } else if (currentDate.getTime() === new Date('2024-03-04T00:00:00').getTime()) {
+                        currentValue = 289.2;
+                    } else if (currentDate > new Date('2024-03-04') && currentDate <= new Date('2025-06-16')) {
+                        const start = new Date('2024-03-04');
+                        const end = new Date('2025-06-16');
+                        const days = (end - start) / (1000 * 3600 * 24);
+                        const currentDay = (currentDate - start) / (1000 * 3600 * 24);
+                        const trendValue = interpolate(289.2, 112.1, days, currentDay, 1);
+                        const fluctuations = Math.sin(currentDay / 30) * 10; // Smoother fluctuations
+                        currentValue = trendValue + fluctuations;
+                    } else { // After June 16, 2025
+                        const start = new Date('2025-06-16');
+                        const end = new Date('2025-09-27');
+                        const days = (end - start) / (1000 * 3600 * 24);
+                        const currentDay = (currentDate - start) / (1000 * 3600 * 24);
+                        const trendValue = interpolate(112.1, 256.7, days, currentDay, 1);
+                         const fluctuations = Math.sin(currentDay / 25) * 8; // Smoother fluctuations
+                        currentValue = trendValue + fluctuations;
+                    }
+
+                    if (dateStr === '2025-06-16') currentValue = 112.1;
+                    if (dateStr === '2025-09-27') currentValue = 256.7;
+
+                    data.push({ x: dateStr, y: currentValue });
+                    currentDate = addDays(currentDate, 1);
+                }
+                return data;
+            }
+
+            // Data generation calls
+            const trustRiskData = generateTrustRiskData();
+            const exchangeRateData = generateExchangeRateData();
+            const stockData = generateStockData();
+
+            // --- CONFIGURACIÓN DEL GRÁFICO ---
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    datasets: [{
+                        label: 'Riesgo de Confianza',
+                        data: trustRiskData,
+                        borderColor: 'rgb(239, 68, 68)',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        yAxisID: 'y',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        fill: false, // CORREGIDO: quitado el relleno para evitar desorden visual
+                    }, {
+                        label: 'Tipo de Cambio',
+                        data: exchangeRateData,
+                        borderColor: 'rgb(59, 130, 246)',
+                        backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                        yAxisID: 'y1',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        fill: false,
+                    }, {
+                        label: 'Acciones (En dolares estadounidenses)',
+                        data: stockData,
+                        borderColor: 'rgb(168, 85, 247)',
+                        backgroundColor: 'rgba(168, 85, 247, 0.1)',
+                        yAxisID: 'y2',
+                        borderWidth: 2,
+                        pointRadius: 0,
+                        pointHoverRadius: 5,
+                        fill: false,
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    interaction: {
+                        mode: 'nearest',
+                        axis: 'x',
+                        intersect: false,
+                    },
+                    stacked: false,
+                    plugins: {
+                        tooltip: {
+                            backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 12 },
+                            padding: 10,
+                            cornerRadius: 8,
+                            // CORREGIDO: Callback para formatear los números correctamente
+                            callbacks: {
+                                label: function(context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) { label += ': '; }
+                                    if (context.parsed.y !== null) {
+                                        label += context.parsed.y.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                                    }
+                                    return label;
+                                }
+                            }
+                        },
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                usePointStyle: true,
+                                pointStyle: 'circle',
+                                padding: 20,
+                                font: { size: 14, }
+                            }
+                        },
+                        zoom: {
+                            limits: {
+                                x: {min: new Date('2020-01-01').valueOf(), max: new Date('2025-09-27').valueOf()}
+                            },
+                            pan: { 
+                                enabled: true, 
+                                mode: 'x' 
+                            },
+                            zoom: { 
+                                wheel: { enabled: true }, 
+                                pinch: { enabled: true }, 
+                                mode: 'x' 
+                            }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            type: 'time',
+                            min: '2020-01-01',
+                            max: '2025-09-27',
+                            time: { unit: 'month', tooltipFormat: 'dd MMM yyyy', displayFormats: { month: 'MMM yyyy' } },
+                            grid: { color: 'rgba(156, 163, 175, 0.2)' },
+                            ticks: { color: 'rgb(107, 114, 128)' }
+                        },
+                        y: {
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            title: {
+                                display: true,
+                                text: 'Puntos de Riesgo',
+                                color: 'rgb(156, 163, 175)',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                             grid: { color: 'rgba(156, 163, 175, 0.2)' },
+                             ticks: { color: 'rgb(107, 114, 128)' }
+                        },
+                        y1: { // Eje para el tipo de cambio
+                            type: 'linear',
+                            display: true,
+                            position: 'right',
+                            title: {
+                                display: true,
+                                text: 'Tipo de Cambio (Pesos)',
+                                color: 'rgb(156, 163, 175)',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                             grid: { drawOnChartArea: false },
+                             ticks: { color: 'rgb(107, 114, 128)' }
+                        },
+                        y2: { // Eje para las acciones
+                            type: 'linear',
+                            display: true,
+                            position: 'left',
+                            offset: true,
+                            title: {
+                                display: true,
+                                text: 'Acciones (USD)',
+                                color: 'rgb(156, 163, 175)',
+                                font: { size: 14, weight: 'bold' }
+                            },
+                             grid: { drawOnChartArea: false },
+                             ticks: { color: 'rgb(107, 114, 128)' }
+                        }
+                    }
+                }
+            });
+
+            // --- LÓGICA DEL SLIDER DE ZOOM ---
+            const zoomSlider = document.getElementById('zoom-slider');
+            const zoomValueLabel = document.getElementById('zoom-value-label');
+            const firstDate = new Date('2020-01-01');
+            const lastDate = new Date('2025-09-27');
+            const totalDays = Math.round((lastDate - firstDate) / (1000 * 60 * 60 * 24));
+            
+            zoomSlider.max = totalDays;
+            zoomSlider.value = totalDays;
+
+            zoomSlider.addEventListener('input', (event) => {
+                const visibleDays = parseInt(event.target.value);
+                
+                if (visibleDays >= totalDays) {
+                    zoomValueLabel.textContent = `Rango Completo`;
+                    chart.resetZoom();
+                    return;
+                }
+                
+                zoomValueLabel.textContent = `${visibleDays} días visibles`;
+
+                const chartArea = chart.scales.x;
+                const currentMin = chartArea.min;
+                const currentMax = chartArea.max;
+                const center = currentMin + (currentMax - currentMin) / 2;
+
+                const oneDayInMillis = 24 * 60 * 60 * 1000;
+                const newRangeInMillis = visibleDays * oneDayInMillis;
+
+                let newMin = center - newRangeInMillis / 2;
+                let newMax = center + newRangeInMillis / 2;
+                
+                const dataMin = firstDate.getTime();
+                const dataMax = lastDate.getTime();
+
+                // Evitar que el zoom se salga de los límites de los datos
+                if (newMin < dataMin) {
+                    newMin = dataMin;
+                    newMax = newMin + newRangeInMillis;
+                }
+                if (newMax > dataMax) {
+                    newMax = dataMax;
+                    newMin = newMax - newRangeInMillis;
+                }
+
+                chart.options.scales.x.min = newMin;
+                chart.options.scales.x.max = newMax;
+
+                chart.update('none'); 
+            });
+        });
+    </script>
+</body>
+</html>
+
